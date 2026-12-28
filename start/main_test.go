@@ -33,7 +33,7 @@ func TestBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(page)
-	for _, want := range []string{"<title>Home</title>", "Media &lt;b&gt;", "A&amp;B", `href="https://a.example/"`, `src="data:image/svg+xml;base64,PHN2Zy8+"`, "RAID free"} {
+	for _, want := range []string{"<title>Home</title>", "Media &lt;b&gt;", "A&amp;B", `href="https://a.example/"`, `src="data:image/svg&#43;xml;base64,PHN2Zy8&#43;"`, "RAID free"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("page lacks %q", want)
 		}
