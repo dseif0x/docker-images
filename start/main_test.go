@@ -33,7 +33,7 @@ func TestBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(page)
-	for _, want := range []string{"<title>Home</title>", "Media &lt;b&gt;", "A&amp;B", `href="https://a.example/"`, `src="data:image/svg&#43;xml;base64,PHN2Zy8&#43;"`, "RAID free"} {
+	for _, want := range []string{"<title>Home</title>", "Media &lt;b&gt;", "A&amp;B", `href="https://a.example/"`, `src="data:image/svg&#43;xml;base64,PHN2Zy8&#43;"`, "<span>RAID</span>"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("page lacks %q", want)
 		}
@@ -44,7 +44,7 @@ func TestBuild(t *testing.T) {
 	if cfg.Disk != "/" {
 		t.Errorf("disk = %q", cfg.Disk)
 	}
-	if d, err := disk("/"); err != nil || d.Free <= 0 || d.Percent < 0 || d.Percent > 100 {
+	if d, err := disk("/"); err != nil || d.Total <= 0 || d.Used > d.Total || d.Percent < 0 || d.Percent > 100 {
 		t.Errorf("disk(/) = %+v, %v", d, err)
 	}
 

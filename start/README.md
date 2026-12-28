@@ -1,7 +1,7 @@
 # start
 
 A start page: one HTML page of links with their icons inside and three
-meters (cluster CPU, free memory, free space of one disk). A single static
+meters (used/total of the cluster's CPU cores, its memory and one disk). A single static
 Go binary, no dependencies, no JavaScript framework; the page is built once
 at start and served from memory (one request, about 40 KB gzipped).
 
@@ -28,7 +28,8 @@ ConfigMap with a name hash does that).
 
 ## Meters
 
-`GET /api/stats` → `{"cpu":{"percent":…},"memory":{"percent":…,"free":…},"disk":{"percent":…,"free":…}}`
+`GET /api/stats` → `{"cpu":{"percent":…,"used":…,"total":…},"memory":{…},"disk":{…}}`
+(cores for the CPU, bytes for memory and disk; the page shows "used/total").
 
 - CPU and memory: the sum over all nodes, from the Kubernetes API with the
   pod's service account. It needs `get`/`list` on `nodes` in the core group

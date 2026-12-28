@@ -1,5 +1,6 @@
 // start is a start page: one HTML page of links with their icons inside,
-// and three meters (cluster CPU, free memory, free space of one disk).
+// and three meters (used/total of the cluster's CPU cores and memory and
+// of one disk).
 //
 // It reads a folder (-config, default /config) with links.json and the
 // icon files it names, builds the page once and serves it from memory.
@@ -39,7 +40,7 @@ var pageHTML string
 // Config is links.json.
 type Config struct {
 	Title string `json:"title"`
-	// Disk is a mounted path whose free space the third meter shows, with
+	// Disk is a mounted path whose usage the third meter shows, with
 	// DiskLabel next to it ("RAID").
 	Disk      string  `json:"disk"`
 	DiskLabel string  `json:"disk_label"`
@@ -106,10 +107,12 @@ type Stats struct {
 	Disk *Meter `json:"disk"`
 }
 
-// Meter: Percent used, and for memory and disk the bytes free.
+// Meter is what is used of the total: cores for the CPU, bytes for memory
+// and the disk.
 type Meter struct {
 	Percent float64 `json:"percent"`
-	Free    float64 `json:"free,omitempty"`
+	Used    float64 `json:"used"`
+	Total   float64 `json:"total"`
 }
 
 // quantity parses a Kubernetes quantity ("7710574852n", "250m", "12",
@@ -219,7 +222,8 @@ func (k *kube) cluster() (cpu, mem *Meter, err error) {
 	if cpuTotal == 0 || memTotal == 0 {
 		return nil, nil, errors.New("no node metrics")
 	}
-	return &Meter{Percent: 100 * cpuUsed / cpuTotal}, &Meter{Percent: 100 * memUsed / memTotal, Free: memTotal - memUsed}, nil
+	return &Meter{Percent: 100 * cpuUsed / cpuTotal, Used: cpuUsed, Total: cpuTotal},
+		&Meter{Percent: 100 * memUsed / memTotal, Used: memUsed, Total: memTotal}, nil
 }
 
 func disk(path string) (*Meter, error) {
@@ -227,13 +231,14 @@ func disk(path string) (*Meter, error) {
 	if err := syscall.Statfs(path, &st); err != nil {
 		return nil, err
 	}
-	total, avail := float64(st.Blocks)*float64(st.Bsize), float64(st.Bavail)*float64(st.Bsize)
-	if total == 0 {
+	avail := float64(st.Bavail) * float64(st.Bsize)
+	if st.Blocks == 0 {
 		return nil, errors.New("empty filesystem")
 	}
-	// As df does: used of what is used plus available to users.
+	// As df does: the total is what is used plus what users can still write
+	// (without the blocks reserved for root).
 	used := float64(st.Blocks-st.Bfree) * float64(st.Bsize)
-	return &Meter{Percent: 100 * used / (used + avail), Free: avail}, nil
+	return &Meter{Percent: 100 * used / (used + avail), Used: used, Total: used + avail}, nil
 }
 
 // statsCache answers /api/stats, reading at most every ttl.
