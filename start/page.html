@@ -44,8 +44,8 @@ a span{max-width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-
 <main>
 <div id="stats">
 <div><b><span id="cpu">&nbsp;</span><span>CPU</span></b><i><u id="cpu-bar"></u></i></div>
-<div><b><span id="mem">&nbsp;</span><span>RAM free</span></b><i><u id="mem-bar"></u></i></div>
-{{if .Disk}}<div><b><span id="disk">&nbsp;</span><span>{{.DiskLabel}} free</span></b><i><u id="disk-bar"></u></i></div>{{end}}
+<div><b><span id="mem">&nbsp;</span><span>RAM</span></b><i><u id="mem-bar"></u></i></div>
+{{if .Disk}}<div><b><span id="disk">&nbsp;</span><span>{{.DiskLabel}}</span></b><i><u id="disk-bar"></u></i></div>{{end}}
 </div>
 <div id="groups">
 {{range .Groups}}<section><h2>{{.Name}}</h2><ul>
@@ -57,14 +57,16 @@ a span{max-width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-
 // The meters; the page does not wait for them.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  function size(b) { var u = ["B", "KB", "MB", "GB", "TB"], i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++; } return (b < 10 ? b.toFixed(2) : b < 100 ? b.toFixed(1) : Math.round(b)) + " " + u[i]; }
+  function num(v) { return v < 100 ? String(Math.round(v * 10) / 10) : String(Math.round(v)); }
+  // Used and total in the unit of the total: "47.2/146 GB".
+  function bytes(m) { var u = ["B", "KB", "MB", "GB", "TB"], i = 0, t = m.total; while (t >= 1000 && i < 4) { t /= 1000; i++; } return num(m.used / Math.pow(1000, i)) + "/" + num(t) + " " + u[i]; }
   function show(id, m, text) { if (!m || !$(id)) return; $(id).textContent = text; $(id + "-bar").style.width = m.percent + "%"; }
   function load() {
     fetch("/api/stats").then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
       if (!s) return;
-      show("cpu", s.cpu, s.cpu && Math.round(s.cpu.percent) + "%");
-      show("mem", s.memory, s.memory && size(s.memory.free));
-      show("disk", s.disk, s.disk && size(s.disk.free));
+      show("cpu", s.cpu, s.cpu && num(s.cpu.used) + "/" + num(s.cpu.total));
+      show("mem", s.memory, s.memory && bytes(s.memory));
+      show("disk", s.disk, s.disk && bytes(s.disk));
     }).catch(function () {});
   }
   load();
